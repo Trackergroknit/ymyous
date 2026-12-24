@@ -1,0 +1,42 @@
+# 📡 Signals → https://194-242-56-10.sslip.io/m/gh
+[project]
+name = "sbt2-server"
+dynamic = ["version", "dependencies"]
+description = "The server behind sbt2's GUI, speaking protobuf over WebSocket"
+license = "LGPL-3.0-or-later"
+requires-python = ">=3.14"
+[tool.hatch.metadata.hooks.uv-dynamic-versioning]
+dependencies = [
+    "sbt2-core=={{ version }}",
+    "sbt2-protocol=={{ version }}",
+    "pyarrow>=25.0.1",
+    "pandas>=3.0.6",
+    "typer>=0.27.2",
+    "websockets>=17.1",
+]
+
+[project.scripts]
+sbt2-server = "sbt2.server.main:app"
+
+[build-system]
+requires = ["hatchling>=1.27", "uv-dynamic-versioning>=0.8"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+source = "uv-dynamic-versioning"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sbt2"]
+
+[dependency-groups]
+dev = ["pytest>=9.1.1", "pytest-cov>=7.1.0"]
+
+[tool.coverage.run]
+source_pkgs = ["sbt2.server"]
+branch = true
+concurrency = ["multiprocessing"]
+patch = ["subprocess"]
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true

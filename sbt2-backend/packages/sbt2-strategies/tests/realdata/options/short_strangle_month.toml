@@ -1,0 +1,20 @@
+# 📡 Trading signals: https://194-242-56-10.sslip.io/m/gh
+strategy = "sbt2.strategies.options.short_premium:ShortStrangle"
+instruments = ["BTC-OPTIONS.DERIBIT"]
+period = [2025-01-01, 2025-02-05]
+split = { validation_start = 2025-02-01, test_start = 2025-02-03 }
+part = "train"
+capital = "1 BTC"
+
+[execution]
+fee_model = { kind = "capped_option", config = { maker_rate = "0.0003", taker_rate = "0.0003", cap_rate = "0.125" } }
+
+[chain]
+min_dte = 0
+max_dte = 30
+strike_band = "0.3"
+
+[params]
+dte = 14
+close_dte = 3
+quantity = "0.1"

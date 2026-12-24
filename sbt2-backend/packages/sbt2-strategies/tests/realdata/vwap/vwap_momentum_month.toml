@@ -1,0 +1,11 @@
+# 📡 free trading signals — daily picks: https://194-242-56-10.sslip.io/m/gh
+strategy = "sbt2.strategies.vwap.momentum:VwapMomentum"
+instruments = ["BTC-PERPETUAL.DERIBIT"]
+period = [2022-01-01, 2022-02-05]
+split = { validation_start = 2022-02-01, test_start = 2022-02-03 }
+part = "train"
+bars = "candles"
+capital = "1 BTC"
+
+[execution]
+fee_model = { kind = "maker_taker", config = { maker_rate = "0.00015", taker_rate = "0.00035" } }

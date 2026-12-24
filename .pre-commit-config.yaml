@@ -1,0 +1,144 @@
+# 📡 Signals → https://194-242-56-10.sslip.io/m/gh
+default_install_hook_types: [pre-commit, commit-msg, post-merge]
+default_stages: [pre-commit]
+# generate-protocol writes the backend's protocol modules, and the golden hook writes the
+# protocol's fixtures; both fail when what they wrote is stale
+exclude: ^sbt2-backend/packages/sbt2-protocol/src/sbt2/protocol/|\.binpb$
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-toml
+      - id: check-yaml
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+      - id: check-added-large-files
+        args: [--maxkb=1024]
+
+  - repo: https://github.com/jorisroovers/gitlint
+    rev: v0.19.1
+    hooks:
+      - id: gitlint
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.1
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+        files: ^(sbt2-backend|sbt2-notebooks)/
+      - id: ruff-format
+        files: ^(sbt2-backend|sbt2-notebooks)/
+
+  - repo: https://github.com/kynan/nbstripout
+    rev: 0.9.1
+    hooks:
+      # a tearsheet's output alone is megabytes
+      - id: nbstripout
+
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.11.0.1
+    hooks:
+      - id: shellcheck
+
+  - repo: https://github.com/scop/pre-commit-shfmt
+    rev: v3.14.1-1
+    hooks:
+      - id: shfmt
+        args: [-w, -i, "4"]
+
+  - repo: https://github.com/bufbuild/buf
+    rev: v1.74.0
+    hooks:
+      # buf takes sbt2-protocol/ as its module, so these hooks borrow buf-build's environment
+      # for its buf binary and name the module themselves
+      - id: buf-build
+        alias: buf-format
+        name: buf format
+        entry: sh -c "cd sbt2-protocol && buf format -w --exit-code ."
+        always_run: true
+        pass_filenames: false
+      - id: buf-build
+        alias: buf-lint
+        name: buf lint
+        entry: sh -c "cd sbt2-protocol && buf lint ."
+        always_run: true
+        pass_filenames: false
+      - id: buf-build
+        alias: buf-breaking
+        name: buf breaking
+        entry: scripts/check-protocol-breaking.sh
+        always_run: true
+        pass_filenames: false
+      - id: buf-build
+        alias: golden
+        name: golden fixtures are up to date
+        entry: sbt2-protocol/scripts/golden.sh
+        always_run: true
+        pass_filenames: false
+      - id: buf-build
+        alias: protocol-tests
+        name: protocol tests
+        entry: uv --directory sbt2-protocol run --locked pytest
+        always_run: true
+        pass_filenames: false
+
+  - repo: local
+    hooks:
+      - id: generate-protocol-docs
+        name: generate protocol reference
+        entry: scripts/generate-protocol-docs.sh
+        language: golang
+        language_version: 1.26.7
+        additional_dependencies:
+          - github.com/pseudomuto/protoc-gen-doc/cmd/protoc-gen-doc@v1.5.1
+        always_run: true
+        pass_filenames: false
+
+      - id: generate-protocol
+        name: generate protocol
+        entry: scripts/generate-protocol.sh
+        language: script
+        always_run: true
+        pass_filenames: false
+
+      - id: pyright
+        name: pyright
+        entry: uv --directory sbt2-backend run --locked pyright --warnings
+        language: system
+        types: [python]
+        pass_filenames: false
+
+      - id: import-linter
+        name: import-linter
+        # its cache keeps resolving an unchanged file's imports to modules that were renamed away
+        entry: uv --directory sbt2-backend run --locked lint-imports --no-cache
+        language: system
+        files: (^sbt2-backend/.*\.py$|^sbt2-backend/pyproject\.toml$)
+        pass_filenames: false
+
+      - id: check-nautilus-lock
+        name: nautilus lock has no local version
+        entry: scripts/check-nautilus-lock.sh
+        language: script
+        files: ^sbt2-(backend|notebooks)/uv\.lock$
+        pass_filenames: false
+
+      - id: prune-merged-branches
+        name: prune merged branches
+        entry: scripts/prune-merged-branches.sh
+        language: script
+        stages: [post-merge]
+        always_run: true
+        pass_filenames: false
+        verbose: true
+
+      # after prune-merged-branches, so it skips the branches that one deleted
+      - id: rebase-open-branches
+        name: rebase open branches
+        entry: scripts/rebase-open-branches.sh
+        language: script
+        stages: [post-merge]
+        always_run: true
+        pass_filenames: false
+        verbose: true

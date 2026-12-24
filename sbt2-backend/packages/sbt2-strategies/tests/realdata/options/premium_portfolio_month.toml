@@ -1,0 +1,21 @@
+strategy = "sbt2.strategies.options.premium_portfolio:PremiumPortfolio"
+instruments = ["BTC-OPTIONS.DERIBIT"]
+period = [2025-01-01, 2025-02-05]
+split = { validation_start = 2025-02-01, test_start = 2025-02-03 }
+part = "train"
+capital = "1 BTC"
+
+[execution]
+fee_model = { kind = "capped_option", config = { maker_rate = "0.0003", taker_rate = "0.0003", cap_rate = "0.125" } }
+
+[chain]
+min_dte = 0
+max_dte = 30
+strike_band = "0.3"
+
+[params]
+core_dte = 14
+supplemental_dte = 14
+close_dte = 3
+
+[risk.short_premium]

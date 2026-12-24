@@ -1,0 +1,5 @@
+# 📡 Signals → https://194-242-56-10.sslip.io/m/gh
+# The sigstore signatures of the sbt2 images are attachments in the registry
+docker:
+  ghcr.io/sboogway:
+    use-sigstore-attachments: true
